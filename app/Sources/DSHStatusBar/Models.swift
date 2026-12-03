@@ -118,6 +118,15 @@ struct SessionRow: Codable, Equatable, Identifiable {
 
     var statusKind: SessionStatus { SessionStatus(rawValue: status) ?? .idle }
     var isTransient: Bool { transient == true }
+    /// 打开这一行是否要按「已读」请 Host 删掉该会话的临时完成行。
+    ///
+    /// 不能只看 `transient`：DSH 主窗口失焦时（例如人在别的 App、或刚点了通知横幅），
+    /// 即使是主视图里正在看的会话也会先按 `completionUnread` 上报，面板这一行会暂时变成
+    /// 普通 `completed` / `stopped` 行（不带 `transient`），而 Host 侧仍保留临时完成行。
+    /// 这时打开会话却不发 dismiss，未读一清掉临时行就会重新冒出来。
+    var dismissesCompletionOnOpen: Bool {
+        isTransient || statusKind == .completed || statusKind == .stopped
+    }
     /// 用户主动停止导致的「已停止」：通知层据此静音。桥 0.1.6 起不再下发这种行；
     /// 这里保留判断用于兼容 0.1.5 桥或「行先到、cancel 后到」的竞态。
     var isUserInitiatedStop: Bool { statusKind == .stopped && lastTurn?.isUserInitiated == true }

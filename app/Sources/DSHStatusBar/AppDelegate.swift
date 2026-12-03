@@ -123,13 +123,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self.model.setNotificationPermission(permission)
         }
         notifications.onClick = { [weak self] sessionId in
-            guard let self else { return }
-            if let sessionId {
-                // 点通知 = 打开会话（已读）：临时「已完成」行也一并清掉，和点面板行保持一致
-                self.dismissTransientIfNeeded(sessionId)
-                self.bridge.sendOpenSession(sessionId)
-            }
-            self.openDSH()
+            self?.handleNotificationClick(sessionId)
         }
         model.onRequestNotificationPermission = { [weak self] in
             self?.panelController.close()
@@ -258,6 +252,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 6.0) { NSApp.terminate(nil) }
         }
+        // 调试：模拟点通知横幅，走正式 `handleNotificationClick`（dismiss + openSession + 打开 DSH）。
+        // `--test-notice-click[=<sessionId>]`，配合 mock 桥核对「点通知清临时行」；打开 DSH 可用
+        // `DSH_STATUS_SKIP_OPEN_DSH=1` 跳过。
+        if let raw = CommandLine.arguments.first(where: { $0.hasPrefix("--test-notice-click") }) {
+            let parts = raw.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
+            let sessionId = parts.count > 1 ? String(parts[1]) : "test-session"
+            print("[dsh-status] --test-notice-click session=\(sessionId)")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
+                self?.handleNotificationClick(sessionId)
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) { NSApp.terminate(nil) }
+        }
         // 调试：单独试听提示音（不影响正式通知）。
         // `--test-sound[=<option>,<volume>[,<customPath>]]`；送达方式默认跟随设置，
         // 可用 `DSH_STATUS_SOUND_DELIVERY=app|system` 覆盖（验收两种通道用），播完自动退出。
@@ -383,10 +389,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     // MARK: - 动作
 
-    /// 面板里还有该会话的临时「已完成」行时删掉它（点行 / 点通知的「已读」语义）。
-    private func dismissTransientIfNeeded(_ sessionId: String) {
-        guard model.state.sessions.contains(where: { $0.id == sessionId && $0.isTransient }) else { return }
-        bridge.dismissSession(sessionId)
+    /// 点通知横幅 = 打开会话（已读）：请 Host 删掉该会话的临时完成行。
+    ///
+    /// 必须无条件发，不能先看当前状态行是否带 `transient`：DSH 主窗口失焦时（人在别的 App、
+    /// 或刚点了通知横幅），焦点会话也会先按 `completionUnread` 上报，同一行会暂时变成普通
+    /// completed / stopped；漏发的话，切回会话、未读清掉后桥补的临时行会重新冒出来。
+    /// Host 端没有临时行时是幂等的。
+    private func handleNotificationClick(_ sessionId: String?) {
+        if let sessionId {
+            bridge.dismissSession(sessionId)
+            bridge.sendOpenSession(sessionId)
+        }
+        openDSH()
     }
 
     private func openSession(_ sessionId: String) {
@@ -395,6 +409,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func openDSH() {
+        // 测试/调试：只验证通知点击时发出的命令，不真的把 DSH 拉到前台。
+        guard ProcessInfo.processInfo.environment["DSH_STATUS_SKIP_OPEN_DSH"] != "1" else { return }
         if let url = URL(string: "dsh://open"), NSWorkspace.shared.open(url) {
             return
         }

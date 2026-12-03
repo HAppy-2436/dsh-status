@@ -58,6 +58,20 @@ enum NoticeSelfTest {
         check("transient 行状态标签",
               decodeRow(#"{"id":"s3","status":"stopped","transient":true}"#)?.statusKind == .stopped)
 
+        print("\n== 打开行 / 点通知的「已读」清理 ==")
+        // 点通知本身无条件 dismiss；这里覆盖面板行打开时的判定：
+        // DSH 失焦时焦点会话会先以普通 completed/stopped 行出现，也必须清掉 Host 的临时行。
+        check("临时完成行 → 打开时清",
+              decodeRow(#"{"id":"s1","status":"completed","transient":true}"#)?.dismissesCompletionOnOpen == true)
+        check("DSH 失焦时的普通完成行 → 打开时也清",
+              decodeRow(#"{"id":"s2","status":"completed"}"#)?.dismissesCompletionOnOpen == true)
+        check("普通已停止行 → 打开时也清",
+              decodeRow(#"{"id":"s3","status":"stopped"}"#)?.dismissesCompletionOnOpen == true)
+        check("运行中行 → 不清",
+              decodeRow(#"{"id":"s4","status":"running"}"#)?.dismissesCompletionOnOpen == false)
+        check("待回答行 → 不清",
+              decodeRow(#"{"id":"s5","status":"waiting"}"#)?.dismissesCompletionOnOpen == false)
+
         print("\n== 主动停止 / 出错停止（cancel 来源） ==")
         let userStoppedRow = decodeRow(
             #"{"id":"s1","title":"跑测试","status":"stopped","lastTurn":{"kind":"aborted","cancel":"user","at":1}}"#)

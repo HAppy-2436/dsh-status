@@ -13,6 +13,11 @@ and [Semantic Versioning](https://semver.org/).
 ### 中文
 
 #### 修复
+- **点通知切回焦点会话后「已完成」不消失**：DSH 主窗口失焦时（人在别的 App，或刚点了通知横幅），
+  即使是主视图里正在看的会话也会先按 `completionUnread` 上报，面板这一行会暂时变成普通「已完成」行
+  （不带 `transient`），而桥侧的临时行仍在。旧逻辑只对带 `transient` 的行发 `dismiss`，于是切回会话、
+  未读清掉后临时行又冒出来。现在点通知会无条件请 Host 清掉该会话的临时完成行；打开面板里的
+  完成 / 停止行也一样（Host 端没有临时行时是幂等的）。
 - **DSH 升级后 App 连不上桥（桥 0.1.8）**：DSH 0.2.3 起内置 web server 的路由默认准入变成
   `required`，没有 DSH 登录态的原生 App 请求会在进入桥的 handler 之前被 `401 unauthorized`
   拦掉——`bridge.json` 照常生成、插件也显示已启用，但 SSE 永远收不到状态，App 一直是「未连接」。
@@ -31,6 +36,13 @@ and [Semantic Versioning](https://semver.org/).
 ### English
 
 #### Fixed
+- **The completed row survived opening the session from its banner.** When the DSH window is not
+  focused (you are in another app, or you just clicked the banner), even the session shown in the
+  main view is reported as `completionUnread`: the panel row loses `transient` while the host still
+  keeps its synthetic completed row. The old click handler only dismissed rows flagged `transient`,
+  so once the session reopened and the unread state cleared, the synthetic row came back.
+  Notification clicks now always dismiss the session's synthetic completion, and opening a
+  completed / stopped row does the same (idempotent when the host has no such row).
 - **The app could not connect to the bridge after a DSH update (bridge 0.1.8).** Since DSH 0.2.3
   the built-in web server defaults route admission to `required`, so native app requests without a
   DSH session get `401 unauthorized` before reaching the bridge handler: `bridge.json` is still

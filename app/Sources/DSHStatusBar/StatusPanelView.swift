@@ -107,9 +107,9 @@ struct StatusPanelView: View {
                        now: clock.now,
                        previewHover: model.previewHover.flatMap { $0.rowId == row.id ? $0.trailing : nil },
                        onToggleSubagents: { model.toggleSubagents(for: row.id) },
-                       // 点行 = 跳转 + 当作已读：临时「已完成」行跳转后自动删掉（和普通未读行点开即清一致）
+                       // 点行 = 跳转 + 当作已读：完成/停止行（含 DSH 失焦时暂时不带 transient 的）都请 Host 清掉临时行
                        onOpen: {
-                           if row.isTransient { model.onDismissSession?(row.id) }
+                           if row.dismissesCompletionOnOpen { model.onDismissSession?(row.id) }
                            model.onOpenSession?(row.id)
                        },
                        onDismiss: { model.onDismissSession?(row.id) })

@@ -217,6 +217,11 @@ const server = http.createServer(async (req, res) => {
     } catch {
       return json(res, 400, { error: 'bad-json' })
     }
+    if (parsed.type === 'dismiss') {
+      // mock 不维护临时「已完成」行，只记录；用于验证 App 的「打开即已读」会真的发命令。
+      log(`收到命令 dismiss(${parsed.sessionId ?? '全部'})（mock 无临时行，仅记录）`)
+      return json(res, 200, { ok: true })
+    }
     if (parsed.type !== 'openSession' || typeof parsed.sessionId !== 'string') {
       return json(res, 400, { error: 'bad-command' })
     }

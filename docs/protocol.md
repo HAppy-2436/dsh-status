@@ -115,7 +115,9 @@ App 据此弹一次通知；**notice 本身不产生面板行、不计入 counts
 `transient`：焦点会话跑完时 DSH 认为已读、不会产生 completed 行，Host 补一条临时行让
 图标/面板走「运行中 → 已完成」而不是直接跳空闲。App 可以点行尾 × 让 Host 删除它
 （`POST /command {type:"dismiss"}`）；该会话重新开始运行、进入待回答，或客户端自己报了
-未读时，Host 也会自动删除。旧版 App 忽略该字段，行照常显示（只是没有 ×）。
+未读时，Host 也会自动删除。**用户把 DSH 切回前台（主视图仍开着该会话）后**，Client 快照
+不再报该会话 unread，Host 也会在 settle 窗口（3s）后自动删除——切回即视为已读，不用再点
+通知或 ×。旧版 App 忽略该字段，行照常显示（只是没有 ×）。
 
 `pending`：
 
@@ -179,6 +181,8 @@ App 据此弹一次通知；**notice 本身不产生面板行、不计入 counts
 Client 快照的 `focused` 里时，生成一条 `SessionNotice`。用户自己按停止（`aborted` +
 `cancel == "user"`）时**不生成** notice / 临时行，且该会话的 unread 状态行也会被丢弃；出错
 （`error`）等其它停止照常生成。旧桥 0.1.5 仍可能发带 `cancel` 的 notice，App 会静音提醒。
+把 DSH 切回前台后，Client 会重新上报（该会话不再 unread），Host 在 settle 窗口后清掉
+这条临时行。
 
 ## 3. HTTP 接口
 

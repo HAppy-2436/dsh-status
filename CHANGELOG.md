@@ -12,6 +12,11 @@ and [Semantic Versioning](https://semver.org/).
 
 ### 中文
 
+#### 改进
+- **把 DSH 切回前台即视为已读（微信式）**：焦点会话的临时「已完成」行不再需要点通知或行尾 ×。
+  Client 在窗口重新获得焦点时立即上报；DSH 不再报该会话 unread（主视图仍开着）后，桥自动删掉
+  临时行（turn/end 后最多等 settle 窗口 3s），面板行和角标一起消失。需要桥 **≥ 0.1.12**（App 不用更新）。
+
 #### 修复
 - **点通知切回焦点会话后「已完成」不消失**：DSH 主窗口失焦时（人在别的 App，或刚点了通知横幅），
   即使是主视图里正在看的会话也会先按 `completionUnread` 上报，面板这一行会暂时变成普通「已完成」行
@@ -34,6 +39,13 @@ and [Semantic Versioning](https://semver.org/).
   `>=0.2.2-rc.2 <0.3.0`：它依赖该版本引入的路由准入与会话状态服务。
 
 ### English
+
+#### Changed
+- **Bringing DSH back to the front now counts as read (WeChat-style).** The transient
+  "completed" row for the focused session no longer needs a click: the client reports on
+  window focus, and once DSH stops reporting that session unread (the main view still holds it)
+  the bridge drops the row (waiting at most the 3 s settle window after turn/end), clearing the
+  panel row and badge. Requires bridge **>= 0.1.12** (no app update needed).
 
 #### Fixed
 - **The completed row survived opening the session from its banner.** When the DSH window is not

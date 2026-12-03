@@ -68,9 +68,12 @@ English · [简体中文](README.zh.md)
   in the main view would otherwise neither notify nor appear as completed. The
   bridge reports that turn end separately: the banner and sound fire as usual,
   and a **transient "completed" row** appears so the menu-bar icon goes
-  running → completed with the badge +1. Click the **×** at the end of the row
-  to dismiss it (badge −1); sending another message in that session clears it
-  automatically too.
+  running → completed with the badge +1. **Bringing DSH back to the front**
+  (with that session still open) counts as read: the row and badge clear
+  themselves without a click (bridge >= 0.1.12). Clicking the row or the banner
+  also marks it read; the **×** dismisses it without jumping (badge −1), the
+  right-click **Dismiss All** clears every such row, and sending another message
+  in that session clears it automatically too.
 - Do Not Disturb silences every notification and sound while keeping the
   individual preferences.
 - The alert sound can be the built-in DSH chime, one of eight macOS system
